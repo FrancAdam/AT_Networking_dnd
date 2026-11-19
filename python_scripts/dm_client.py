@@ -3,4 +3,10 @@ import json
 import sys
 import websockets
 
-# separate script for the dm client
+
+async def main():
+    print('Hello ...')
+    await asyncio.sleep(3)
+    print('... World!')
+
+asyncio.run(main())
