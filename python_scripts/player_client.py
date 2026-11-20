@@ -11,7 +11,7 @@ from ws_utils import *
 from yaml_utils import load_conf # for loading yaml files
 
 
-async def receive(ws, username:str):
+async def receive(ws):
     async for message in ws:
         print(message)
         if message.startswith("What is your username?"):
@@ -19,10 +19,10 @@ async def receive(ws, username:str):
 
 
 
-async def send(ws, username:str):
+async def sendMessage(conn):
     while True:
-        text = await asyncio.to_thread(input, f"{username}: ")
-        await ws.send(text)
+        text = await asyncio.to_thread(input, f">: ")
+        await conn.send_dudu("message", text)
 
 
 async def main():
@@ -36,14 +36,15 @@ async def main():
     password = cred_config["password"]
 
     server_ip = ip_config["server"]
-    conn = ws_api_connection(server_ip, username, password)
+    conn = ws_api_connection(server_ip, username, password, debug=True)
     
+    print(f"Connection {conn} has this username: {conn.username} and password: {conn.password}")
     
     if not await conn.establish_connection():
         print(f"ERROR: Could not establish connection to {server_ip}. Exiting.")
         return
     try:
-        await asyncio.gather(receive(conn.ws, conn.username), send(conn.ws, conn.username))
+        await asyncio.gather(receive(conn.ws), sendMessage(conn))
     finally:
         await conn.close()
     # async with websockets.connect(server_ip) as ws:
