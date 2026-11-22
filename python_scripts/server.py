@@ -3,71 +3,92 @@ import websockets
 import os
 import sys
 
+from websockets.asyncio.server import broadcast
+from websockets.exceptions import ConnectionClosed
+
 currentdir = os.path.dirname(os.path.abspath(__file__))
 parentdir = os.path.dirname(currentdir)
 sys.path.insert(0, currentdir)
 
-from ws_utils import *
+from ws_utils import make_req, parse_req, ProtocolError
 from yaml_utils import load_conf
 
-clients = set()
+debug = True
+LOGIN_TIMEOUT = 10 #how long will the server wait for login?
+
+clients = {} # saved like websocket: username
+PASSWORD = None # set in __main__ or in config, not sure yet
+
+async def send_to(ws, action, **data):
+    await ws.send(make_req(action, **data))
+
+def send_to_all(action, exclude=None, **data):
+    recipients = [ws for ws in clients if ws != exclude]
+    broadcast(recipients, make_req(action, **data), text=True) # text=true forces UTF-8, turn off if it breaks things 
+
+
+async def login(ws):
+    try:
+        raw = await asyncio.wait_for(ws.recv(), timeout=LOGIN_TIMEOUT)
+        action, data = parse_req(raw, debug=debug)
+    except (asyncio.TimeoutError, ProtocolError, ConnectionClosed):
+        if debug:
+            print(f"Error: Error when waiting for login")
+        return None
+
+    username = data.get("username")
+    if action != "login":                   # action not login
+        reason = "login required"
+    elif data.get("password") != PASSWORD:  # action login but wrong password
+        reason = "incorrect password"
+    elif not username:                      # no username given
+        reason = "username required"
+    # elif username in clients.values():      # username already in use
+    #     reason = "Username already in use"  # off for now
+    else:
+        return username                     # nothing went wrong, password is correct
+
+    await send_to(ws, "error", message = reason)
+    return None
 
 async def handler(ws):
-    clients.add(ws)
-    server = ws_api_connection("server_ip", "server", "server_password", debug=True)
-    print(f"Client connected, initiating login:")
-    print(f"Client {ws.remote_address} connected, total clinets: {len(clients)}")
-    user = await login_handler(ws)
+    print(f"Connection from {ws.remote_address}")
+    username = await login(ws)
+    
+    clients[ws] = username
+    await send_to(ws, "login_ok", username=username)
+    send_to_all("user_joined", exclude=ws, username=username) #let everyone accept the current user know they joined
+    print(f"{username} logged in ({len(clients)} connected)")
 
     try:
-        async for packet in ws:
-            request = server.receive(packet)
-            data = request.get("data", {})
-            action = request.get("action", "")
-            print(f"Received: from {user}: {action} with data: {data}")
-            if (action == "disconnect"):
-                print(f"Client {user} requested disconnection")
-                await ws.close()
+        async for raw in ws:
+            try:
+                action, data = parse_req(raw, debug=debug)
+            except ProtocolErrora as e:
+                await send_to(ws, "error", message=str(ed))
+                continue
+        
+            if action == "message":
+                text = data.get("text", "")
+                print(f"{username}: {text}")
+                send_to_all("message", exclude=ws, username=username, text=text)
+            elif action == "disconnect":
+                # user asked for disconnection, stops listening and continues script
                 break
-            print(f"{user}: {message}")
-            # send to everyone else
-            for other in clients:
-                if other != ws: # make sure the sender don't receive their own message
-                    await other.send(f"{user}: {message}")
+        
+    except ConnectionClosed:
+        pass
     finally:
-        clients.remove(ws)
-        print(f"Client {user} disconnected")
-
-async def login_handler(ws):
-    print(f"Asking {ws.remote_address} for username")
-    # await ws.send("What is your username?")
-    username = await ws.recv()
-    print(f"Username received: {username}")
-    await ws.send(f"Username set to: {username}")
-
-    return username
-
-async def close_all_connections():
-    for conn in clients:
-        await conn.close()
-# async def send_current_state(ws):
-
-
-async def interrupt_handler():
-    while True:
-        try:
-            await asyncio.sleep(1)
-        except KeyboardInterrupt:
-            await close_all_connections()
-            break
+        del clients[ws] #remove client from clients{} with key ws
+        send_to_all("user_left", username=username)
+        print(f"{username} disconnected ({len(clients)} connected)")
 
 async def main():
-    server_ip = ip_config["server"]
     port = ip_config["port"]
     host = ip_config["host"]
-    async with websockets.serve(handler, host , port):
+    async with websockets.serve(handler, host, port):
         print(f"Server running on ws://{host}:{port}")
-        await asyncio.Future()
+        await asyncio.Future() #runs forevere
 
 
 if __name__ == "__main__":
@@ -80,4 +101,4 @@ if __name__ == "__main__":
         asyncio.run(main())
     except KeyboardInterrupt:
         print("Server stopped")
-        asyncio.run(close_all_connections())
+        #no need for removing clients because the finally() in handler still runs

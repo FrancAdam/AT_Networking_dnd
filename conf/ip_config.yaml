@@ -1,3 +1,2 @@
-server: "ws://localhost:8765"
-host: "0.0.0.0"
+host: "localhost" #127.0.0.1
 port: 8765
