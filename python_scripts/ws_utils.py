@@ -13,6 +13,7 @@ ACTIONS = {
     "user_left",    # server - client
     "error",        # server - client
     # later: "get_state", "set_state", "token_move", "object_add" etc.
+    # most will probably be coded in C# in unity
 }
 
 class ProtocolError(Exception):
