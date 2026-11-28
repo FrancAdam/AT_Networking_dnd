@@ -35,7 +35,7 @@ async def login(ws):
         if debug:
             print(f"Error: Error when waiting for login")
         return None
-
+    
     username = data.get("username")
     if action != "login":                   # action not login
         reason = "login required"
@@ -54,7 +54,12 @@ async def login(ws):
 async def handler(ws):
     print(f"Connection from {ws.remote_address}")
     username = await login(ws)
-    
+    if not username:
+        print(f"login returned None, closing connection from {ws.remote_address}")
+        await send_to(ws, "error", message="Login failed, no username provided, closing connection")
+        await ws.close()
+        return
+
     clients[ws] = username
     await send_to(ws, "login_ok", username=username)
     send_to_all("user_joined", exclude=ws, username=username) #let everyone accept the current user know they joined
@@ -64,8 +69,8 @@ async def handler(ws):
         async for raw in ws:
             try:
                 action, data = parse_req(raw, debug=debug)
-            except ProtocolErrora as e:
-                await send_to(ws, "error", message=str(ed))
+            except ProtocolError as e:
+                await send_to(ws, "error", message=str(e))
                 continue
         
             if action == "message":
