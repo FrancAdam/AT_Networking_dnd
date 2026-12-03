@@ -86,13 +86,13 @@ public class WsClient : MonoBehaviour
             {
                 LoggedIn = true;
                 Debug.Log("Logged in");
-                OnLoggedIn?.Invoke(); // what does this line do?
+                OnLoggedIn?.Invoke(); // call the event
             }
             else if (action == Protocol.Error)
             {
                 string reason = (string)data["message"];
                 Debug.Log($"Login rejected: {reason}");
-                OnLoginFailed?.Invoke(reason); // same question here
+                OnLoginFailed?.Invoke(reason); // invoke event
             }
             return;
         }
