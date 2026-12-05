@@ -12,6 +12,8 @@ ACTIONS = {
     "user_joined",  # server - client
     "user_left",    # server - client
     "error",        # server - client
+    "send_state",
+    "move_token"
     # later: "get_state", "set_state", "token_move", "object_add" etc.
 }
 
@@ -88,6 +90,7 @@ class ws_api_connection:
             return True
         print(f"Login rejected: {data.get('message', action)}")
         return False
+
 
     async def listen(self, handler) -> None:
         """The ONLY place that reads from the socket. handler(action, data) is awaited."""

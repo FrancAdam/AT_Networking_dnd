@@ -12,6 +12,8 @@ public static class Protocol
     public const string UserJoined = "user_joined";
     public const string UserLeft = "user_left";
     public const string Error = "error";
+    public const string SendState = "send_state";
+    public const string MoveToken = "move_token";
 
     /// <summary>
     /// This method is used to create a Json request

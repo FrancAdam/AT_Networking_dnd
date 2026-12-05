@@ -9,6 +9,7 @@ sys.path.insert(0, currentdir)
 
 from ws_utils import *
 from yaml_utils import load_conf # for loading yaml files
+from state_test import test_send_all, test_move_one, test_reset
 
 async def on_action(action, data):
     if action == "message":
@@ -19,6 +20,10 @@ async def on_action(action, data):
         print(f"\n* {data['username']} left")
     elif action == "error":
         print(f"\n! server: {data['message']}")
+    elif action == "send_state":
+        print(f"\n* server sent states for these objects: {[obj['id'] for obj in data.get('objects', [])]}")
+
+
 
 async def input_loop(conn):
     while True:
@@ -26,7 +31,16 @@ async def input_loop(conn):
         if text == "/dc" or text == "/exit" or text == "/quit":
             await conn.send_action("disconnect")
             return
-        await conn.send_action("message", text=text)
+
+        if text == "/state":
+            await test_send_all(conn)
+        elif text.startswith("/move"):
+            parts = text.split(maxsplit=1)
+            await test_move_one(conn, parts[1] if len(parts) > 1 else None)
+        elif text == "/reset":
+            await test_reset(conn)
+        else:
+            await conn.send_action("message", text=text)
 
 
 async def main():
@@ -42,9 +56,10 @@ async def main():
     password = cred_config["password"]
     host = ip_config["host"]
     port = ip_config["port"]
+    debug = ip_config["debug"] # set in ip_config.yaml
 
     uri = f"ws://{host}:{port}"
-    conn = ws_api_connection(uri, username, password, debug=True)
+    conn = ws_api_connection(uri, username, password, debug=debug)
     
     print(f"Attempting conncetion of {conn} with username: {conn.username} and password: {conn.password}")
     # establish connection and if failed break + throw error
