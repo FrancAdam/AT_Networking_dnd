@@ -37,7 +37,9 @@ public class WsClient : MonoBehaviour
         }
     }
 
-    
+    /// <summary>
+    /// Creates a websocket connection and then assigns all the handle functions
+    /// </summary>
     public async Task Connect()
     {
         LoggedIn = false;
@@ -51,7 +53,10 @@ public class WsClient : MonoBehaviour
 
         await ws.Connect(); // Code only proceeds past this line after ws closes
     }
-
+    
+    /// <summary>
+    /// handler for open -> sends a login packet
+    /// </summary>
     async void HandleOpen()
     {
         Debug.Log("Socket open, sending login");

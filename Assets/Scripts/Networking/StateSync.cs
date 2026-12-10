@@ -40,7 +40,7 @@ public class StateSync : MonoBehaviour
 
     // --- sending ---
     
-    [ContextMenu("Send State")]
+    [ContextMenu("Send State")] // allows me to run this method through the inspector (right-click)
     public async void SendState() // TODO: tidy up async void methods
     {
         var states = new List<ObjectState>();

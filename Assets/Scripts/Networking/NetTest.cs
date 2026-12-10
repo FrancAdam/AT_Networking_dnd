@@ -2,7 +2,6 @@ using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 // Temporary test script: logs everything the server sends.
-// Later, replace the switch with real scene logic (spawn / move objects).
 public class NetTest : MonoBehaviour
 {
     [SerializeField] WsClient net;

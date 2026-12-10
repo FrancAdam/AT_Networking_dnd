@@ -31,6 +31,11 @@ public class SyncedObject : MonoBehaviour
         _spriteRenderer = GetComponent<SpriteRenderer>();
     }
 
+    /// <summary>
+    /// public function that creates an ObjectState variable defined above and assigns all the information
+    /// from the game objects that the script is attached and returns it
+    /// </summary>
+    /// <returns> an ObjectState</returns>
     public ObjectState ToState()
     {
         return new ObjectState()
@@ -47,6 +52,10 @@ public class SyncedObject : MonoBehaviour
         };
     }
 
+    /// <summary>
+    /// Takes an ObjectState variable and applies it to the object with this script attached to it
+    /// </summary>
+    /// <param name="state"> A custom above defined ObjectState class</param>
     public void ApplyState(ObjectState state)
     {
         transform.position = new Vector3(state.posX, state.posY, transform.position.z);
