@@ -1,5 +1,5 @@
 """
-just a simple test script for sending state through python client
+simple test script for sending state through python client
 """
 import copy
 import random

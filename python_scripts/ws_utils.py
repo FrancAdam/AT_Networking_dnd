@@ -20,6 +20,7 @@ ACTIONS = {
 class ProtocolError(Exception):
     """Raised when a received message isn't valid protocol JSON."""
 
+
 def make_req(action: str, **data) -> str:
     if action not in ACTIONS:
         raise ValueError(f"unknown action: {action}")

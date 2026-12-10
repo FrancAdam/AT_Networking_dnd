@@ -46,7 +46,14 @@ public static class Protocol
         }
         return msg.ToString(Formatting.None);
     }
-
+    /// <summary>
+    /// This method is for parsing Json requests
+    /// </summary>
+    /// <param name="raw"> Raw JSON that was received</param>
+    /// <param name="action"> Parsed action. OUT -> returns it</param>
+    /// <param name="data"> Parsed Data/Message. OUT -> returns it</param>
+    /// <param name="debug"> Debug mode on or off? Should it print the raw json in console?</param>
+    /// <returns> true if parsed, false if exception thrown </returns>
     public static bool TryParseReq(string raw, out string action, out JObject data, bool debug = false)
     {
         action = null;
